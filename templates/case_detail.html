@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}{{ case.title | truncate(60) }} – SA Legal Case Search{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+  <!-- Breadcrumb -->
+  <nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item">
+        <a href="{{ url_for('index') }}" class="text-decoration-none">Home</a>
+      </li>
+      <li class="breadcrumb-item">
+        <a href="{{ url_for('search') }}?keyword=" class="text-decoration-none">Cases</a>
+      </li>
+      <li class="breadcrumb-item active" aria-current="page">
+        {{ case.title | truncate(40) }}
+      </li>
+    </ol>
+  </nav>
+
+  <div class="row g-4">
+
+    <!-- ===== Main content ===== -->
+    <div class="col-lg-8">
+
+      <!-- Case header -->
+      <header class="mb-4">
+        <span class="court-badge badge {{ case.court | court_badge_class }} mb-2">
+          <i class="bi bi-building me-1"></i>{{ case.court }}
+        </span>
+        <h1 class="h3 fw-bold lh-sm mb-3">{{ case.title }}</h1>
+
+        <div class="d-flex flex-wrap gap-3 text-muted small mb-3">
+          <span><i class="bi bi-calendar3 me-1"></i>{{ case.date or 'Date unknown' }}</span>
+          <span><i class="bi bi-database me-1"></i>{{ case.source or 'SAFLII' }}</span>
+          {% if case.url %}
+            <a href="{{ case.url }}" target="_blank" rel="noopener" class="text-decoration-none">
+              <i class="bi bi-box-arrow-up-right me-1"></i>View on {{ case.source or 'SAFLII' }}
+            </a>
+          {% endif %}
+        </div>
+
+        {% if case.keywords %}
+          <div class="d-flex flex-wrap gap-1">
+            {% for kw in case.keywords %}
+              <a
+                href="{{ url_for('search') }}?keyword={{ kw }}"
+                class="badge bg-primary-subtle text-primary-emphasis rounded-pill text-decoration-none"
+              >{{ kw }}</a>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </header>
+
+      <!-- AI Summary -->
+      {% if ai_summary %}
+        <section class="ai-summary-card card border-0 shadow-sm mb-4 border-start border-primary border-4">
+          <div class="card-body">
+            <h2 class="h6 fw-bold text-primary mb-3">
+              <i class="bi bi-stars me-2"></i>AI-Generated Summary
+            </h2>
+            <p class="mb-0">{{ ai_summary }}</p>
+          </div>
+        </section>
+      {% elif case.summary %}
+        <section class="card border-0 shadow-sm mb-4 border-start border-primary border-4">
+          <div class="card-body">
+            <h2 class="h6 fw-bold text-primary mb-3">
+              <i class="bi bi-card-text me-2"></i>Case Summary
+            </h2>
+            <p class="mb-0">{{ case.summary }}</p>
+          </div>
+        </section>
+      {% endif %}
+
+      <!-- Key Legal Principles -->
+      {% if key_principles %}
+        <section class="card border-0 shadow-sm mb-4">
+          <div class="card-body">
+            <h2 class="h6 fw-bold text-success mb-3">
+              <i class="bi bi-lightbulb me-2"></i>Key Legal Principles
+            </h2>
+            <ul class="list-unstyled mb-0">
+              {% for principle in key_principles %}
+                <li class="d-flex gap-2 mb-2">
+                  <i class="bi bi-check2-circle text-success mt-1 flex-shrink-0"></i>
+                  <span class="small">{{ principle }}</span>
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+        </section>
+      {% endif %}
+
+      <!-- Full text (collapsible) -->
+      {% if case.full_text and case.full_text != case.summary %}
+        <section class="card border-0 shadow-sm mb-4">
+          <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+            <h2 class="h6 fw-bold mb-0">
+              <i class="bi bi-file-text me-2"></i>Full Judgment Text
+            </h2>
+            <button
+              class="btn btn-sm btn-outline-secondary"
+              type="button"
+              data-bs-toggle="collapse"
+              data-bs-target="#fullText"
+              aria-expanded="false"
+              aria-controls="fullText"
+            >
+              <i class="bi bi-chevron-down me-1"></i>Expand
+            </button>
+          </div>
+          <div class="collapse" id="fullText">
+            <div class="card-body">
+              <pre class="case-full-text small">{{ case.full_text }}</pre>
+            </div>
+          </div>
+        </section>
+      {% endif %}
+
+    </div>
+
+    <!-- ===== Sidebar ===== -->
+    <div class="col-lg-4">
+
+      <!-- Case metadata card -->
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-transparent fw-semibold">
+          <i class="bi bi-info-circle me-2"></i>Case Information
+        </div>
+        <div class="card-body">
+          <dl class="row g-0 small mb-0">
+            <dt class="col-5 text-muted">Court</dt>
+            <dd class="col-7">{{ case.court or '—' }}</dd>
+
+            <dt class="col-5 text-muted">Date</dt>
+            <dd class="col-7">{{ case.date or '—' }}</dd>
+
+            <dt class="col-5 text-muted">Year</dt>
+            <dd class="col-7">{{ case.year or '—' }}</dd>
+
+            <dt class="col-5 text-muted">Source</dt>
+            <dd class="col-7">{{ case.source or 'SAFLII' }}</dd>
+
+            {% if case.url %}
+              <dt class="col-5 text-muted">URL</dt>
+              <dd class="col-7 text-break">
+                <a href="{{ case.url }}" target="_blank" rel="noopener" class="small">
+                  {{ case.url | truncate(40) }}
+                </a>
+              </dd>
+            {% endif %}
+          </dl>
+        </div>
+      </div>
+
+      <!-- Export this case -->
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-transparent fw-semibold">
+          <i class="bi bi-download me-2"></i>Export This Case
+        </div>
+        <div class="card-body d-grid gap-2">
+          <a
+            href="{{ url_for('export_csv') }}?id={{ case.id }}"
+            class="btn btn-sm btn-outline-success"
+          >
+            <i class="bi bi-filetype-csv me-2"></i>Download as CSV
+          </a>
+          <a
+            href="{{ url_for('export_pdf') }}?id={{ case.id }}&keyword={{ case.title | truncate(40) }}"
+            class="btn btn-sm btn-outline-danger"
+          >
+            <i class="bi bi-filetype-pdf me-2"></i>Download as PDF
+          </a>
+          <a
+            href="{{ url_for('export_text') }}?id={{ case.id }}"
+            class="btn btn-sm btn-outline-secondary"
+          >
+            <i class="bi bi-file-text me-2"></i>Download as Text
+          </a>
+        </div>
+      </div>
+
+      <!-- Related searches -->
+      {% if case.keywords %}
+        <div class="card border-0 shadow-sm">
+          <div class="card-header bg-transparent fw-semibold">
+            <i class="bi bi-tags me-2"></i>Related Searches
+          </div>
+          <div class="card-body d-flex flex-wrap gap-2">
+            {% for kw in case.keywords %}
+              <a
+                href="{{ url_for('search') }}?keyword={{ kw }}"
+                class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill text-decoration-none"
+              >{{ kw }}</a>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+    </div>
+  </div>
+</div>
+{% endblock %}

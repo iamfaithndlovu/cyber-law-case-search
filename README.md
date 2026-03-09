@@ -1,9 +1,175 @@
-# Cyber Law Case Search
+# SA Legal Case Search
 
-South African Legal Case Search Tool for Cyber Law Research.
+> A web-based research tool for South African cyber law and digital rights jurisprudence.
 
-## About
-A web-based application for searching, filtering, summarizing, and exporting South African legal cases. Built for law students and legal professionals specializing in cyber law.
+![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-blue)
+![Flask](https://img.shields.io/badge/Framework-Flask-lightgrey)
+![License: MIT](https://img.shields.io/badge/License-MIT-green)
 
-## Coming Soon
-Full application with SAFLII search, court filtering, AI summarization, and export features.
+## Overview
+
+**SA Legal Case Search** is a Flask-powered application that lets researchers, lawyers, and students search, browse, and export South African court cases covering:
+
+- Cyber law & the Cybercrimes Act 19 of 2020
+- Data protection & POPIA
+- Privacy rights (constitutional and statutory)
+- Internet defamation & social media law
+- Electronic commerce (ECT Act)
+- State surveillance & RICA
+- Online fraud, phishing, and banking liability
+- Hate speech & platform liability
+
+The tool fetches live case data from **SAFLII** and **Google Scholar**, enriches results with **AI-generated summaries** (sumy/NLTK), and provides export capabilities in CSV, PDF, and plain-text formats.
+
+---
+
+## Features
+
+| Feature | Details |
+|---------|---------|
+| 🔍 **Full-text search** | Keyword, date range, and court filters |
+| 🤖 **AI summarisation** | LSA-based summaries via sumy + NLTK |
+| ⚖️ **Key legal principles** | Extracted automatically from judgment text |
+| 📊 **Analytics dashboard** | Court distribution & year-trend charts (Chart.js) |
+| �� **Export** | CSV, PDF (fpdf2), and plain-text downloads |
+| 🌙 **Dark / light mode** | Persisted to localStorage |
+| 🚦 **Rate limiting** | Flask-Limiter (200/hr, 50/min) |
+| ⚡ **Caching** | TTLCache (1-hour TTL) for live search results |
+| 🛡️ **Graceful fallback** | 17 curated demo cases when scraping is unavailable |
+| 📱 **Responsive design** | Bootstrap 5, mobile-friendly |
+
+---
+
+## Prerequisites
+
+- Python **3.8** or newer
+- pip
+- Internet access (for live SAFLII/Scholar scraping; not required for demo mode)
+
+---
+
+## Installation
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/<your-org>/cyber-law-case-search.git
+cd cyber-law-case-search
+
+# 2. Create and activate a virtual environment
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+
+# 3. Install Python dependencies
+pip install -r requirements.txt
+
+# 4. (Optional) Set environment variables
+export FLASK_SECRET_KEY="your-very-secret-key"
+export FLASK_DEBUG=false
+export PORT=5000
+```
+
+---
+
+## Running the Application
+
+```bash
+python app.py
+```
+
+Then open <http://localhost:5000> in your browser.
+
+### Environment Variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `FLASK_SECRET_KEY` | random bytes | Secret key for session signing |
+| `FLASK_DEBUG` | `false` | Enable debug mode (`true`/`false`) |
+| `PORT` | `5000` | Port to listen on |
+
+---
+
+## Usage Guide
+
+### Search
+
+1. Enter a keyword (e.g., `POPIA`, `cybercrimes`, `data breach`) in the search bar.
+2. Optionally expand **Advanced filters** to narrow by court, date range, or source.
+3. Click **Search** or press Enter.
+
+### Results
+
+- Results are sorted newest-first by default (change via the sort dropdown).
+- Click a case title to view the full detail page with AI summary and key principles.
+- Use the **Export** buttons to download results as CSV, PDF, or TXT.
+
+### API Endpoints
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /api/stats` | JSON stats (total cases, courts, date range) |
+| `GET /api/trends` | JSON trend data (year counts, court distribution, top keywords) |
+
+---
+
+## Project Structure
+
+```
+cyber-law-case-search/
+├── app.py                     # Flask application
+├── requirements.txt
+├── scrapers/
+│   ├── saflii_scraper.py      # SAFLII scraper
+│   └── google_scholar_scraper.py
+├── nlp/
+│   └── summarizer.py          # sumy LSA summariser
+├── exporters/
+│   ├── csv_exporter.py
+│   ├── pdf_exporter.py
+│   └── text_exporter.py
+├── demo_data/
+│   └── cases.py               # 17 curated demo cases
+├── templates/
+│   ├── base.html
+│   ├── index.html
+│   ├── results.html
+│   ├── case_detail.html
+│   ├── 404.html
+│   └── 500.html
+└── static/
+    ├── css/style.css
+    └── js/app.js
+```
+
+---
+
+## Screenshots
+
+> _Add screenshots here once the application is running._
+
+| Home Page | Search Results | Case Detail |
+|-----------|---------------|-------------|
+| _(screenshot)_ | _(screenshot)_ | _(screenshot)_ |
+
+---
+
+## Contributing
+
+1. Fork the repository.
+2. Create a feature branch: `git checkout -b feature/my-feature`.
+3. Commit your changes: `git commit -m "Add my feature"`.
+4. Push to the branch: `git push origin feature/my-feature`.
+5. Open a Pull Request.
+
+Please ensure all new code follows PEP 8 and includes appropriate error handling.
+
+---
+
+## Disclaimer
+
+This tool is intended **for research purposes only**. It is not a substitute for professional legal advice. Case summaries generated by AI may contain inaccuracies — always verify against the original judgment.
+
+---
+
+## License
+
+MIT © 2024 SA Legal Case Search Contributors

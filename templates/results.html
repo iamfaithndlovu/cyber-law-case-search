@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% block title %}
+  {% if keyword %}Results for "{{ keyword }}"{% else %}Search Results{% endif %} – SA Legal Case Search
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+  <!-- ===== Search summary bar ===== -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+      <h1 class="h4 fw-bold mb-1">
+        {% if keyword %}
+          Results for <span class="text-primary">"{{ keyword }}"</span>
+        {% else %}
+          Search Results
+        {% endif %}
+      </h1>
+      <p class="text-muted small mb-0">
+        <strong>{{ total }}</strong> case{{ 's' if total != 1 else '' }} found
+        {% if court %} &mdash; Court: <em>{{ court }}</em>{% endif %}
+        {% if start_date or end_date %}
+          &mdash; {{ start_date or '…' }} to {{ end_date or 'present' }}
+        {% endif %}
+      </p>
+    </div>
+
+    <!-- Export buttons -->
+    <div class="d-flex gap-2 flex-wrap">
+      {% set export_qs %}keyword={{ keyword }}&start_date={{ start_date }}&end_date={{ end_date }}&court={{ court }}{% endset %}
+      <a
+        href="{{ url_for('export_csv') }}?{{ export_qs }}"
+        class="btn btn-sm btn-outline-success"
+        title="Export results as CSV"
+      >
+        <i class="bi bi-filetype-csv me-1"></i>CSV
+      </a>
+      <a
+        href="{{ url_for('export_pdf') }}?{{ export_qs }}"
+        class="btn btn-sm btn-outline-danger"
+        title="Export results as PDF"
+      >
+        <i class="bi bi-filetype-pdf me-1"></i>PDF
+      </a>
+      <a
+        href="{{ url_for('export_text') }}?{{ export_qs }}"
+        class="btn btn-sm btn-outline-secondary"
+        title="Export results as plain text"
+      >
+        <i class="bi bi-file-text me-1"></i>TXT
+      </a>
+    </div>
+  </div>
+
+  <div class="row g-4">
+
+    <!-- ===== Filter sidebar ===== -->
+    <div class="col-lg-3">
+      <div class="card border-0 shadow-sm sticky-sidebar">
+        <div class="card-header bg-transparent fw-semibold">
+          <i class="bi bi-funnel me-2"></i>Refine Search
+        </div>
+        <div class="card-body">
+          <form action="{{ url_for('search') }}" method="get" id="filterForm">
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Keyword</label>
+              <input
+                type="text"
+                class="form-control form-control-sm"
+                name="keyword"
+                value="{{ keyword }}"
+                placeholder="Enter search terms…"
+              />
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Court</label>
+              <select name="court" class="form-select form-select-sm">
+                {% for value, label in court_options %}
+                  <option value="{{ value }}" {{ 'selected' if value == court }}>
+                    {{ label }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Date from</label>
+              <input
+                type="date"
+                class="form-control form-control-sm"
+                name="start_date"
+                value="{{ start_date }}"
+              />
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Date to</label>
+              <input
+                type="date"
+                class="form-control form-control-sm"
+                name="end_date"
+                value="{{ end_date }}"
+              />
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold d-block">Sort by</label>
+              <select name="sort" class="form-select form-select-sm">
+                <option value="date_desc" {{ 'selected' if sort_by == 'date_desc' }}>Newest first</option>
+                <option value="date_asc"  {{ 'selected' if sort_by == 'date_asc'  }}>Oldest first</option>
+                <option value="title"     {{ 'selected' if sort_by == 'title'     }}>Title A–Z</option>
+              </select>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold d-block">Sources</label>
+              {% for src_val, src_label in [('saflii','SAFLII'),('scholar','Google Scholar'),('demo','Demo data')] %}
+                <div class="form-check">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    name="source"
+                    value="{{ src_val }}"
+                    id="src{{ loop.index }}"
+                    {{ 'checked' if src_val in sources }}
+                  />
+                  <label class="form-check-label small" for="src{{ loop.index }}">
+                    {{ src_label }}
+                  </label>
+                </div>
+              {% endfor %}
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-sm w-100">
+              <i class="bi bi-search me-1"></i>Apply Filters
+            </button>
+            <a
+              href="{{ url_for('index') }}"
+              class="btn btn-outline-secondary btn-sm w-100 mt-2"
+            >Clear</a>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Results list ===== -->
+    <div class="col-lg-9">
+      {% if cases %}
+        <div class="results-list" id="resultsList">
+          {% for case in cases %}
+            <article class="case-card card border-0 shadow-sm mb-3">
+              <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                  <span class="court-badge badge {{ case.court | court_badge_class }}">
+                    <i class="bi bi-building me-1"></i>{{ case.court }}
+                  </span>
+                  <div class="d-flex align-items-center gap-2">
+                    <small class="text-muted">
+                      <i class="bi bi-calendar3 me-1"></i>{{ case.date or 'Date unknown' }}
+                    </small>
+                    <span class="badge bg-light text-dark border small">
+                      {{ case.source or 'SAFLII' }}
+                    </span>
+                  </div>
+                </div>
+
+                <h2 class="h6 case-title fw-semibold mb-2">
+                  <a
+                    href="{{ url_for('case_detail', case_id=case.id) }}"
+                    class="text-decoration-none text-body"
+                  >{{ case.title }}</a>
+                </h2>
+
+                <p class="small text-muted case-excerpt mb-2">
+                  {{ case.summary | truncate(280) if case.summary else 'No summary available.' }}
+                </p>
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                  <div class="d-flex flex-wrap gap-1">
+                    {% for kw in case.keywords[:4] %}
+                      <a
+                        href="{{ url_for('search') }}?keyword={{ kw }}"
+                        class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill text-decoration-none small"
+                      >{{ kw }}</a>
+                    {% endfor %}
+                  </div>
+                  <div class="d-flex gap-2">
+                    <a
+                      href="{{ url_for('case_detail', case_id=case.id) }}"
+                      class="btn btn-sm btn-outline-primary"
+                    >
+                      Read more <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                    {% if case.url %}
+                      <a
+                        href="{{ case.url }}"
+                        class="btn btn-sm btn-outline-secondary"
+                        target="_blank"
+                        rel="noopener"
+                        title="View source"
+                      >
+                        <i class="bi bi-box-arrow-up-right"></i>
+                      </a>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% if total_pages > 1 %}
+          <nav aria-label="Search results pages" class="mt-4">
+            <ul class="pagination justify-content-center">
+              <li class="page-item {{ 'disabled' if page <= 1 }}">
+                <a
+                  class="page-link"
+                  href="{{ url_for('search', keyword=keyword, start_date=start_date, end_date=end_date, court=court, sort=sort_by, page=page-1) }}"
+                  aria-label="Previous page"
+                >
+                  <i class="bi bi-chevron-left"></i>
+                </a>
+              </li>
+
+              {% for p in range(1, total_pages + 1) %}
+                {% if p == 1 or p == total_pages or (p >= page - 2 and p <= page + 2) %}
+                  <li class="page-item {{ 'active' if p == page }}">
+                    <a
+                      class="page-link"
+                      href="{{ url_for('search', keyword=keyword, start_date=start_date, end_date=end_date, court=court, sort=sort_by, page=p) }}"
+                    >{{ p }}</a>
+                  </li>
+                {% elif p == 2 or p == total_pages - 1 %}
+                  <li class="page-item disabled"><span class="page-link">…</span></li>
+                {% endif %}
+              {% endfor %}
+
+              <li class="page-item {{ 'disabled' if page >= total_pages }}">
+                <a
+                  class="page-link"
+                  href="{{ url_for('search', keyword=keyword, start_date=start_date, end_date=end_date, court=court, sort=sort_by, page=page+1) }}"
+                  aria-label="Next page"
+                >
+                  <i class="bi bi-chevron-right"></i>
+                </a>
+              </li>
+            </ul>
+            <p class="text-center text-muted small">
+              Page {{ page }} of {{ total_pages }}
+            </p>
+          </nav>
+        {% endif %}
+
+      {% else %}
+        <div class="text-center py-5">
+          <i class="bi bi-search fs-1 text-muted opacity-50"></i>
+          <h3 class="h5 mt-3 text-muted">No cases found</h3>
+          <p class="text-muted small">
+            Try broadening your search or adjusting the filters.
+          </p>
+          <a href="{{ url_for('index') }}" class="btn btn-primary mt-2">
+            <i class="bi bi-house me-1"></i>Back to home
+          </a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
