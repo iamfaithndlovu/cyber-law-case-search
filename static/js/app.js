@@ -7,21 +7,22 @@
    ================================================================ */
 
 (function initTheme() {
-  const html      = document.documentElement;
-  const toggle    = document.getElementById('themeToggle');
-  const icon      = document.getElementById('themeIcon');
+  const html        = document.documentElement;
+  const toggle      = document.getElementById('themeToggle');
+  const icon        = document.getElementById('themeIcon');
   const STORAGE_KEY = 'saLegalTheme';
+  const DEFAULT_THEME = 'light';
 
   const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
   const stored = localStorage.getItem(STORAGE_KEY);
-  const theme = stored || (prefersDark ? 'dark' : 'light');
+  const theme = stored || (prefersDark ? 'dark' : DEFAULT_THEME);
 
   applyTheme(theme);
 
   if (toggle) {
     toggle.addEventListener('click', () => {
-      const current = html.getAttribute('data-bs-theme') || 'light';
-      const next = current === 'dark' ? 'light' : 'dark';
+      const current = html.getAttribute('data-bs-theme') || DEFAULT_THEME;
+      const next = current === 'dark' ? DEFAULT_THEME : 'dark';
       applyTheme(next);
       localStorage.setItem(STORAGE_KEY, next);
     });

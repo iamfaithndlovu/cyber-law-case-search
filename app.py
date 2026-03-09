@@ -80,7 +80,13 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("FLASK_SECRET_KEY", os.urandom(32))
+app.secret_key = os.environ.get("FLASK_SECRET_KEY") or os.urandom(32)
+if not os.environ.get("FLASK_SECRET_KEY"):
+    logger.warning(
+        "FLASK_SECRET_KEY is not set; using a random key. "
+        "Sessions will be invalidated on every restart. "
+        "Set FLASK_SECRET_KEY in production."
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -149,8 +155,6 @@ def _cache_key(*args) -> str:
 
 
 def _get_cached(key):
-    if CACHE_AVAILABLE:
-        return _cache.get(key)
     return _cache.get(key)
 
 
