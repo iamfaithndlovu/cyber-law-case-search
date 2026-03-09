@@ -201,10 +201,38 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!container) return;
     const re = new RegExp(`(${escapeRegex(keyword)})`, 'gi');
     container.querySelectorAll('.case-excerpt, .case-title').forEach(el => {
-      el.innerHTML = el.innerHTML.replace(
-        re,
-        '<mark class="bg-warning-subtle text-dark px-0">$1</mark>',
-      );
+      highlightTextNodes(el, re);
+    });
+  }
+
+  /**
+   * Walk the DOM tree and wrap matching text nodes with <mark> elements.
+   * This avoids innerHTML manipulation and prevents XSS.
+   */
+  function highlightTextNodes(root, re) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    const nodesToReplace = [];
+    let node;
+    while ((node = walker.nextNode())) {
+      if (re.test(node.nodeValue)) {
+        nodesToReplace.push(node);
+      }
+    }
+    nodesToReplace.forEach(textNode => {
+      re.lastIndex = 0;
+      const frag = document.createDocumentFragment();
+      let last = 0;
+      let match;
+      while ((match = re.exec(textNode.nodeValue)) !== null) {
+        frag.appendChild(document.createTextNode(textNode.nodeValue.slice(last, match.index)));
+        const mark = document.createElement('mark');
+        mark.className = 'bg-warning-subtle text-dark px-0';
+        mark.textContent = match[1];
+        frag.appendChild(mark);
+        last = match.index + match[1].length;
+      }
+      frag.appendChild(document.createTextNode(textNode.nodeValue.slice(last)));
+      textNode.parentNode.replaceChild(frag, textNode);
     });
   }
 

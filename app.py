@@ -294,7 +294,7 @@ def search():
     per_page = 10
 
     if not keyword and not court and not start_date and not end_date:
-        flash("Please enter at least one search term.", "warning")
+        flash("Please enter at least one search criterion.", "warning")
         return redirect(url_for("index"))
 
     cases = _do_search(keyword, start_date, end_date, court, sources)

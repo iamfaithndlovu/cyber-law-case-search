@@ -19,12 +19,19 @@ LEGAL_KEYWORDS = [
 
 try:
     import nltk
-    # Download required NLTK data silently
-    for pkg in ("punkt", "punkt_tab", "stopwords"):
+    # Only download NLTK data packages when not already present
+    for pkg, path in (
+        ("punkt", "tokenizers/punkt"),
+        ("punkt_tab", "tokenizers/punkt_tab"),
+        ("stopwords", "corpora/stopwords"),
+    ):
         try:
-            nltk.download(pkg, quiet=True)
-        except Exception:
-            pass
+            nltk.data.find(path)
+        except LookupError:
+            try:
+                nltk.download(pkg, quiet=True)
+            except Exception:
+                pass
     NLTK_AVAILABLE = True
 except ImportError:
     NLTK_AVAILABLE = False
