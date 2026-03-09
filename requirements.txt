@@ -1,0 +1,10 @@
+flask
+requests
+beautifulsoup4
+sumy
+nltk
+fpdf2
+lxml
+python-dateutil
+cachetools
+flask-limiter

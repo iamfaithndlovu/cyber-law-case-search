@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% block title %}SA Legal Case Search – Home{% endblock %}
+
+{% block content %}
+<!-- ===== Hero ===== -->
+<section class="hero-section py-5">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        <h1 class="display-5 fw-bold mb-3">
+          South African<br />
+          <span class="text-primary">Legal Case Search</span>
+        </h1>
+        <p class="lead text-muted mb-4">
+          Research cyber law, data protection, privacy rights and digital
+          jurisprudence from South African courts — powered by SAFLII and
+          enriched with AI summaries.
+        </p>
+
+        <!-- Search form -->
+        <form
+          action="{{ url_for('search') }}"
+          method="get"
+          id="heroSearchForm"
+          novalidate
+        >
+          <div class="input-group input-group-lg shadow-sm search-bar">
+            <span class="input-group-text bg-transparent border-end-0">
+              <i class="bi bi-search text-muted"></i>
+            </span>
+            <input
+              type="text"
+              class="form-control border-start-0 ps-0"
+              name="keyword"
+              id="heroKeyword"
+              placeholder="Search cases e.g. POPIA, cybercrimes, data breach…"
+              required
+              autocomplete="off"
+            />
+            <button class="btn btn-primary px-4" type="submit">Search</button>
+          </div>
+
+          <!-- Advanced filters (collapsible) -->
+          <div class="mt-3">
+            <a
+              class="text-muted small"
+              data-bs-toggle="collapse"
+              href="#advancedFilters"
+              role="button"
+              aria-expanded="false"
+            >
+              <i class="bi bi-sliders me-1"></i>Advanced filters
+            </a>
+          </div>
+          <div class="collapse mt-3" id="advancedFilters">
+            <div class="card card-body shadow-sm">
+              <div class="row g-3">
+                <div class="col-md-4">
+                  <label class="form-label small fw-semibold">Court</label>
+                  <select name="court" class="form-select form-select-sm">
+                    {% for value, label in court_options %}
+                      <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small fw-semibold">Date from</label>
+                  <input type="date" name="start_date" class="form-control form-control-sm" />
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small fw-semibold">Date to</label>
+                  <input type="date" name="end_date" class="form-control form-control-sm" />
+                </div>
+                <div class="col-12">
+                  <label class="form-label small fw-semibold d-block">Sources</label>
+                  <div class="d-flex gap-3 flex-wrap">
+                    <div class="form-check">
+                      <input class="form-check-input" type="checkbox" name="source"
+                             value="saflii" id="srcSaflii" checked />
+                      <label class="form-check-label small" for="srcSaflii">SAFLII</label>
+                    </div>
+                    <div class="form-check">
+                      <input class="form-check-input" type="checkbox" name="source"
+                             value="scholar" id="srcScholar" />
+                      <label class="form-check-label small" for="srcScholar">Google Scholar</label>
+                    </div>
+                    <div class="form-check">
+                      <input class="form-check-input" type="checkbox" name="source"
+                             value="demo" id="srcDemo" checked />
+                      <label class="form-check-label small" for="srcDemo">Demo data</label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <!-- Quick search tags -->
+        <div class="mt-4 d-flex flex-wrap gap-2">
+          <span class="small text-muted me-1">Popular:</span>
+          {% for tag in ["POPIA", "cybercrimes", "data breach", "privacy", "defamation", "RICA"] %}
+            <a
+              href="{{ url_for('search') }}?keyword={{ tag }}"
+              class="badge rounded-pill tag-badge text-decoration-none"
+            >{{ tag }}</a>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="col-lg-5 d-none d-lg-block">
+        <div class="hero-illustration text-center">
+          <i class="bi bi-journal-bookmark-fill hero-icon text-primary opacity-25"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Statistics cards ===== -->
+<section class="py-5 bg-body-secondary">
+  <div class="container">
+    <h2 class="h5 fw-bold mb-4 text-center text-muted text-uppercase letter-spacing-wide">
+      Database Statistics
+    </h2>
+    <div class="row g-4">
+      <div class="col-6 col-lg-3">
+        <div class="stat-card card h-100 border-0 shadow-sm text-center p-4">
+          <div class="stat-icon mb-2">
+            <i class="bi bi-file-earmark-text text-primary fs-2"></i>
+          </div>
+          <div class="stat-value h3 fw-bold mb-1" id="statTotal">{{ stats.total }}</div>
+          <div class="stat-label small text-muted">Total Cases</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-card card h-100 border-0 shadow-sm text-center p-4">
+          <div class="stat-icon mb-2">
+            <i class="bi bi-building text-success fs-2"></i>
+          </div>
+          <div class="stat-value h3 fw-bold mb-1">{{ stats.courts | length }}</div>
+          <div class="stat-label small text-muted">Courts Covered</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-card card h-100 border-0 shadow-sm text-center p-4">
+          <div class="stat-icon mb-2">
+            <i class="bi bi-calendar-range text-warning fs-2"></i>
+          </div>
+          <div class="stat-value h3 fw-bold mb-1">
+            {{ stats.date_min[:4] if stats.date_min else '—' }}–{{ stats.date_max[:4] if stats.date_max else '' }}
+          </div>
+          <div class="stat-label small text-muted">Date Range</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-card card h-100 border-0 shadow-sm text-center p-4">
+          <div class="stat-icon mb-2">
+            <i class="bi bi-database text-info fs-2"></i>
+          </div>
+          <div class="stat-value h3 fw-bold mb-1">{{ stats.sources | length }}</div>
+          <div class="stat-label small text-muted">Data Sources</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Charts ===== -->
+<section class="py-5">
+  <div class="container">
+    <h2 class="h5 fw-bold mb-4 text-center text-muted text-uppercase letter-spacing-wide">
+      Case Analytics
+    </h2>
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100 p-4">
+          <h6 class="fw-semibold mb-3">
+            <i class="bi bi-pie-chart me-2 text-primary"></i>Court Distribution
+          </h6>
+          <div class="chart-container">
+            <canvas id="courtChart" aria-label="Court distribution chart"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100 p-4">
+          <h6 class="fw-semibold mb-3">
+            <i class="bi bi-bar-chart me-2 text-primary"></i>Cases by Year
+          </h6>
+          <div class="chart-container">
+            <canvas id="yearChart" aria-label="Cases by year chart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Recent / Featured cases ===== -->
+<section class="py-5 bg-body-secondary">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h2 class="h5 fw-bold text-muted text-uppercase letter-spacing-wide mb-0">
+        Featured Cases
+      </h2>
+      <a href="{{ url_for('search') }}?keyword=cyber" class="btn btn-sm btn-outline-primary">
+        View all <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+    <div class="row g-4">
+      {% for case in recent_cases %}
+        <div class="col-md-6 col-xl-4">
+          <div class="case-card card h-100 border-0 shadow-sm">
+            <div class="card-body d-flex flex-column">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="court-badge badge {{ case.court | court_badge_class }}">
+                  {{ case.court | truncate(30) }}
+                </span>
+                <small class="text-muted ms-2">{{ case.date }}</small>
+              </div>
+              <h6 class="case-title fw-semibold mb-2">
+                <a
+                  href="{{ url_for('case_detail', case_id=case.id) }}"
+                  class="stretched-link text-decoration-none text-body"
+                >{{ case.title | truncate(80) }}</a>
+              </h6>
+              <p class="case-excerpt small text-muted flex-grow-1">
+                {{ case.summary | truncate(160) }}
+              </p>
+              <div class="mt-2 d-flex flex-wrap gap-1">
+                {% for kw in case.keywords[:3] %}
+                  <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill small">
+                    {{ kw }}
+                  </span>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // Inject chart data from Flask
+  window.SA_CHARTS = {
+    courts: {{ stats.courts | tojson }},
+    years:  {{ stats.years  | tojson }},
+  };
+</script>
+{% endblock %}
